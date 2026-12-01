@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GitDrop">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>GitDrop</title>
+<style>
+:root { color-scheme: dark; --fond:#0d1117; --carte:#161b22; --survol:#1f242c; --bord:#30363d;
+  --texte:#e6edf3; --gris:#8b949e; --vert:#238636; --bleu:#2f81f7; --rouge:#f85149; --menthe:#34d399; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin:0; background:var(--fond); color:var(--texte); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+header { position:sticky; top:0; z-index:2; background:var(--carte); border-bottom:1px solid var(--bord); }
+header > div, main, footer { max-width:640px; margin:0 auto; padding:12px 16px; }
+header > div { display:flex; align-items:center; gap:10px; }
+.logo { width:36px; height:36px; border-radius:11px; display:grid; place-items:center; font-size:20px; font-weight:700; background:linear-gradient(135deg,var(--bleu),#10b981); }
+h1 { font-size:18px; margin:0; flex:1; }
+#compte { font-size:12px; color:var(--gris); border:1px solid var(--bord); border-radius:99px; padding:4px 10px; max-width:50%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#compte.ok { color:var(--menthe); border-color:var(--vert); }
+fieldset { border:0; margin:0; padding:0; min-width:0; }
+section { background:var(--carte); border:1px solid var(--bord); border-radius:16px; padding:16px; margin-bottom:16px; }
+h2 { font-size:16px; margin:0 0 4px; display:flex; align-items:center; gap:8px; }
+h2 b { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:12px; background:#2f81f733; color:var(--bleu); }
+label, .titre { display:block; font-size:13px; font-weight:600; margin:14px 0 5px; }
+input[type=text], input[type=password], select, textarea { width:100%; background:var(--fond); color:var(--texte); border:1px solid var(--bord); border-radius:11px; padding:11px 12px; font:inherit; font-size:16px; }
+input:focus, select:focus, textarea:focus { outline:2px solid var(--bleu); outline-offset:-1px; }
+.rang { display:flex; gap:8px; } .rang > :first-child { flex:1; min-width:0; }
+button { font:inherit; color:var(--texte); background:var(--survol); border:1px solid var(--bord); border-radius:11px; padding:10px 14px; cursor:pointer; }
+button:disabled, fieldset:disabled { cursor:wait; } button:disabled { opacity:.55; }
+.lien { background:none; border:0; padding:4px 0; color:var(--bleu); font-size:13px; }
+.coche { display:flex; align-items:center; gap:8px; font-weight:400; }
+.coche input { width:18px; height:18px; accent-color:var(--bleu); }
+.onglets { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.onglets button { text-align:left; background:var(--fond); font-weight:600; }
+.onglets button small { display:block; font-weight:400; color:var(--gris); font-size:11px; }
+.onglets button[aria-pressed=true] { border-color:var(--bleu); background:#2f81f71f; box-shadow:0 0 0 1px var(--bleu); }
+details { font-size:13px; color:var(--gris); margin-top:8px; } summary { color:var(--bleu); cursor:pointer; }
+a { color:var(--bleu); }
+.aide { font-size:12px; color:var(--gris); margin:6px 0 0; }
+#alerteWorkflow { margin-top:14px; border:1px solid #d29922; background:#d299221a; border-radius:11px; padding:12px; font-size:13px; }
+#alerteWorkflow p { margin:0 0 10px; }
+#zone { position:relative; margin-top:12px; border:2px dashed var(--bord); border-radius:16px; padding:30px 12px; text-align:center; background:var(--fond); }
+#zone.actif, #zone:focus-within { border-color:var(--bleu); background:#2f81f714; }
+#zone span { display:block; font-size:34px; color:var(--bleu); line-height:1; }
+#zone input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#liste { list-style:none; padding:0; margin:12px 0 0; }
+#liste li { background:var(--fond); border:1px solid var(--bord); border-radius:12px; padding:10px; margin-bottom:8px; }
+#liste .rang { align-items:center; }
+#liste img { width:40px; height:40px; object-fit:cover; border-radius:8px; flex:none; }
+#liste .rang > :first-child { flex:none; }
+#liste .rang input { flex:1; min-width:0; padding:7px 9px; font-family:ui-monospace,monospace; font-size:14px; }
+#liste .info { font-size:12px; color:var(--gris); margin-top:6px; overflow-wrap:anywhere; }
+#liste .ok { color:var(--menthe); } #liste .erreur { color:var(--rouge); }
+#envoyer { width:100%; margin-top:16px; padding:15px; font-weight:700; font-size:16px; background:var(--vert); border-color:var(--vert); }
+progress { width:100%; height:10px; margin-top:14px; accent-color:var(--vert); }
+#message { border:1px solid var(--bleu); background:#2f81f71a; border-radius:12px; padding:12px; margin-top:12px; white-space:pre-line; overflow-wrap:anywhere; }
+#message.succes { border-color:var(--vert); background:#23863626; }
+#message.erreur { border-color:var(--rouge); background:#f851491f; }
+#message a { display:block; margin-top:6px; font-weight:600; }
+footer { font-size:12px; color:var(--gris); text-align:center; }
+</style>
+</head>
+<body>
+<header><div>
+  <div class="logo" aria-hidden="true">↑</div>
+  <h1>GitDrop</h1>
+  <span id="compte">Non connecté</span>
+</div></header>
+
+<main>
+<fieldset id="tout">
+  <section>
+    <h2><b>1</b> Connexion</h2>
+    <label for="token">Token GitHub</label>
+    <div class="rang">
+      <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" id="voir" aria-label="Afficher ou masquer le token">👁</button>
+    </div>
+    <label class="coche"><input type="checkbox" id="memoriser"> Mémoriser sur ce téléphone</label>
+    <div class="rang">
+      <button type="button" id="charger">🔄 Charger mes dépôts</button>
+      <button type="button" id="effacer">Effacer</button>
+    </div>
+    <details>
+      <summary>Comment créer le token ?</summary>
+      <ol>
+        <li>Ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">la création d'un token « fine-grained »</a>.</li>
+        <li><b>Repository access</b> : <i>Only select repositories</i>, puis vos dépôts.</li>
+        <li><b>Permissions</b> : <i>Contents</i> en <i>Read and write</i>. Ajoutez <i>Workflows</i> en <i>Read and write</i> pour installer le workflow depuis cette page.</li>
+        <li>Choisissez une date d'expiration, générez, copiez et collez le token ici.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section>
+    <h2><b>2</b> Destination</h2>
+    <label for="depotListe">Dépôt</label>
+    <select id="depotListe"><option value="">— Chargez vos dépôts —</option></select>
+    <input type="text" id="depotSaisi" placeholder="utilisateur/depot" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Dépôt" hidden>
+    <button type="button" class="lien" id="saisir">Saisir le dépôt à la main</button>
+
+    <div class="onglets">
+      <button type="button" id="modeRelease" aria-pressed="true">🏷️ Release<small>APK, ZIP, EXE… moins de 2 Go</small></button>
+      <button type="button" id="modeCode" aria-pressed="false">📁 Code source<small>Commit, 25 Mo max</small></button>
+    </div>
+
+    <label for="branche">Branche</label>
+    <input type="text" id="branche" list="branches" placeholder="branche par défaut" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <datalist id="branches"></datalist>
+
+    <div id="panneauCode" hidden>
+      <label for="dossier">Dossier (facultatif)</label>
+      <input type="text" id="dossier" placeholder="ex : docs/images" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="commit">Message de commit</label>
+      <input type="text" id="commit" value="Ajout de fichiers via GitDrop">
+    </div>
+
+    <div id="panneauRelease">
+      <label for="releaseListe">Release</label>
+      <select id="releaseListe"><option value="">➕ Nouvelle release</option></select>
+      <div id="nouvelle">
+        <label for="tag">Version (tag)</label>
+        <input type="text" id="tag" placeholder="v1.0.0" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <label for="titre">Titre (facultatif)</label>
+        <input type="text" id="titre" maxlength="200" placeholder="Version 1.0.0">
+        <label for="notes">Notes de version</label>
+        <textarea id="notes" rows="3" maxlength="10000" placeholder="Nouveautés, corrections…"></textarea>
+        <label class="coche"><input type="checkbox" id="preversion"> Pré-version (bêta)</label>
+        <label class="coche"><input type="checkbox" id="brouillon"> Brouillon (non publié)</label>
+      </div>
+      <p class="aide">Un fichier du même nom déjà présent dans la release est remplacé.</p>
+      <div id="alerteWorkflow" hidden>
+        <p id="texteWorkflow"></p>
+        <button type="button" id="installer">⚙️ Installer le workflow</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>3</b> Fichiers</h2>
+    <div id="zone">
+      <span aria-hidden="true">⬆</span>
+      <strong>Touchez pour choisir vos fichiers</strong>
+      <div class="aide">ou glissez-les ici sur ordinateur</div>
+      <input type="file" id="fichiers" multiple aria-label="Choisir des fichiers">
+    </div>
+    <ul id="liste"></ul>
+    <button type="button" id="envoyer" disabled>Choisissez des fichiers</button>
+  </section>
+</fieldset>
+<progress id="barre" max="1" value="0" hidden></progress>
+<div id="message" role="status" aria-live="polite" hidden></div>
+</main>
+
+<footer>Aucun serveur tiers : vos fichiers et votre token vont uniquement vers api.github.com.</footer>
+
+<script type="text/yaml" id="workflow">
+# gitdrop-workflow v2 (ne pas retirer cette ligne)
+name: Publier une release
+
+on:
+  repository_dispatch:
+    types: [publier-release]
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reconstituer les fichiers et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          lire() { jq -r "$1" "$GITHUB_EVENT_PATH"; }
+
+          TAG=$(lire '.client_payload.tag')
+          TITRE=$(lire '.client_payload.title')
+          CIBLE=$(lire '.client_payload.target // ""')
+          [[ "$TAG" != -* ]] && git check-ref-format "refs/tags/$TAG" || { echo "Tag invalide"; exit 1; }
+          lire '.client_payload.notes // ""' > notes.md
+
+          mkdir sortie
+          nombre=$(lire '.client_payload.files | length')
+          for ((i = 0; i < nombre; i++)); do
+            nom=$(lire ".client_payload.files[$i].name")
+            taille=$(lire ".client_payload.files[$i].size")
+            [[ "$nom" =~ ^[A-Za-z0-9_+][A-Za-z0-9._+-]*$ ]] || { echo "Nom de fichier refusé"; exit 1; }
+            for sha in $(lire ".client_payload.files[$i].parts[]"); do
+              [[ "$sha" =~ ^[0-9a-f]{40,64}$ ]] || { echo "Identifiant invalide"; exit 1; }
+              curl -fsS --retry 3 -o morceau \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github.raw+json" \
+                "https://api.github.com/repos/$GH_REPO/git/blobs/$sha"
+              cat morceau >> "sortie/$nom"
+            done
+            [[ "$(stat -c %s "sortie/$nom")" == "$taille" ]] || { echo "Fichier incomplet : $nom"; exit 1; }
+          done
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # La release existe : on ajoute les fichiers (remplace ceux de même nom)
+            gh release upload "$TAG" sortie/* --clobber
+          else
+            options=()
+            if [[ "$(lire '.client_payload.prerelease')" == "true" ]]; then options+=(--prerelease); fi
+            if [[ "$(lire '.client_payload.draft')" == "true" ]]; then options+=(--draft); fi
+            if [[ -n "$CIBLE" ]]; then options+=(--target "$CIBLE"); fi
+            gh release create "$TAG" sortie/* --title "$TITRE" --notes-file notes.md "${options[@]}"
+          fi
+</script>
+<script>
+const CHEMIN_WORKFLOW = '.github/workflows/publier.yml';
+const MARQUE = 'gitdrop-workflow v2';
+const MORCEAU = 20 * 1024 * 1024;
+const MAX_RELEASE = 2 * 1024 * 1024 * 1024;
+const MAX_CODE = 25 * 1024 * 1024;
+const CLE = 'gitdrop_v3';
+const $ = id => document.getElementById(id);
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+let mode = 'release', manuel = false, enCours = false;
+let elements = [];        // fichiers choisis
+let depots = new Map();   // nom -> branche par défaut
+let version = 0;          // ignore les réponses d'un ancien dépôt
+
+/* ---------- Mémoire du navigateur ---------- */
+const memoire = {
+  lire(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } },
+  ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  effacer(k) { try { localStorage.removeItem(k); } catch {} }
+};
+function sauver() {
+  memoire.ecrire(CLE, { token: $('memoriser').checked ? $('token').value.trim() : '',
+    depot: depot(), manuel, mode, dossier: $('dossier').value });
+}
+
+/* ---------- Outils ---------- */
+function message(texte, type = '', url = '', libelle = '') {
+  const m = $('message');
+  m.hidden = !texte; m.className = type; m.textContent = texte;
+  if (url) {
+    const a = document.createElement('a');
+    a.href = url; a.textContent = libelle; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    m.append(a);
+  }
+  if (texte) m.scrollIntoView({ block: 'nearest' });
+}
+function depot() {
+  if (!manuel) return $('depotListe').value;
+  return $('depotSaisi').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '').replace(/\.git$/, '');
+}
+const depotValide = d => /^[\w.-]+\/[\w.-]+$/.test(d) && !d.split('/').some(p => /^\.+$/.test(p));
+const nomPropre = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^A-Za-z0-9._+-]+/g, '.').replace(/^[.-]+/, '') || 'fichier';
+const taille = o => o < 1048576 ? Math.ceil(o / 1024) + ' Ko' : (o / 1048576).toFixed(1) + ' Mo';
+const encoderChemin = c => c.split('/').map(encodeURIComponent).join('/');
+
+async function github(chemin, { methode = 'GET', corps, attendus = [] } = {}) {
+  const token = $('token').value.trim();
+  if (!token) throw new Error('Saisissez votre token GitHub.');
+  let r;
+  try {
+    r = await fetch('https://api.github.com' + chemin, {
+      method: methode, cache: 'no-store',
+      body: corps ? JSON.stringify(corps) : undefined,
+      headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28', ...(corps ? { 'Content-Type': 'application/json' } : {}) }
+    });
+  } catch {
+    throw Object.assign(new Error('Connexion impossible. Vérifiez votre réseau.'), { reessayer: true });
+  }
+  if (attendus.includes(r.status)) return null;
+  if (!r.ok) {
+    let detail = '';
+    try { detail = (await r.json()).message || ''; } catch {}
+    const aide = { 401: 'Token invalide ou expiré.', 403: 'Accès refusé : vérifiez les permissions du token.',
+      404: 'Introuvable, ou le token n’y a pas accès.', 409: 'Conflit (dépôt vide ou fichier modifié entre-temps).' }[r.status] || '';
+    throw Object.assign(new Error(`Erreur GitHub ${r.status}. ${aide} ${detail}`), { statut: r.status, reessayer: r.status >= 500 });
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+const enBase64 = blob => new Promise((ok, ko) => {
+  const l = new FileReader();
+  l.onload = () => ok(l.result.slice(l.result.indexOf(',') + 1));
+  l.onerror = () => ko(new Error('Lecture du fichier impossible.'));
+  l.readAsDataURL(blob);
+});
+
+/* ---------- Dépôts, branches, releases ---------- */
+async function chargerDepots(voulu = depot()) {
+  $('charger').disabled = true;
+  try {
+    message('Connexion à GitHub…');
+    const moi = await github('/user');
+    const tous = [];
+    for (let page = 1; page <= 5; page++) {
+      const lot = await github(`/user/repos?sort=updated&per_page=100&page=${page}`);
+      tous.push(...lot);
+      if (lot.length < 100) break;
+    }
+    const utiles = tous.filter(r => r.permissions?.push !== false);
+    depots = new Map(utiles.map(r => [r.full_name, r.default_branch]));
+    $('depotListe').replaceChildren(...utiles.map(r => new Option(r.full_name + (r.private ? ' 🔒' : ''), r.full_name)));
+    if (!utiles.length) $('depotListe').append(new Option('Aucun dépôt accessible', ''));
+    if (depots.has(voulu)) $('depotListe').value = voulu;
+    $('compte').textContent = '@' + moi.login; $('compte').className = 'ok';
+    message(''); sauver();
+    await chargerDetails();
+  } catch (e) {
+    $('compte').textContent = 'Non connecté'; $('compte').className = '';
+    message('❌ ' + e.message, 'erreur');
+  } finally { $('charger').disabled = false; }
+}
+
+async function chargerDetails() {
+  const d = depot(), v = ++version;
+  $('branche').value = depots.get(d) || '';
+  $('branches').replaceChildren();
+  $('releaseListe').replaceChildren(new Option('➕ Nouvelle release', ''));
+  $('nouvelle').hidden = false; $('alerteWorkflow').hidden = true;
+  if (!depotValide(d) || !$('token').value.trim()) return;
+  try {
+    const [info, branches, releases, workflow] = await Promise.all([
+      github(`/repos/${d}`),
+      github(`/repos/${d}/branches?per_page=100`),
+      github(`/repos/${d}/releases?per_page=100`),
+      lireWorkflow(d)
+    ]);
+    if (v !== version) return;
+    depots.set(d, info.default_branch);
+    $('branche').value = info.default_branch;
+    $('branches').replaceChildren(...branches.map(b => new Option(b.name)));
+    $('releaseListe').append(...releases.map(r => new Option(
+      `${r.tag_name}${r.draft ? ' [brouillon]' : r.prerelease ? ' [pré-version]' : ''} · ${r.assets.length} fichier(s)`, r.tag_name)));
+    montrerWorkflow(workflow);
+  } catch (e) { if (v === version) message('❌ ' + e.message, 'erreur'); }
+}
+
+/* ---------- Workflow ---------- */
+async function lireWorkflow(d) {
+  const f = await github(`/repos/${d}/contents/${CHEMIN_WORKFLOW}`, { attendus: [404] });
+  if (!f) return { etat: 'absent' };
+  const texte = new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  return { etat: texte.includes(MARQUE) ? 'ok' : 'ancien', sha: f.sha };
+}
+function montrerWorkflow(w) {
+  $('alerteWorkflow').hidden = w.etat === 'ok';
+  $('texteWorkflow').textContent = w.etat === 'ancien'
+    ? 'Ce dépôt contient une autre version de publier.yml. La mise à jour la remplacera.'
+    : 'Pour publier des releases, ce dépôt a besoin du fichier .github/workflows/publier.yml (à installer une seule fois).';
+  $('installer').textContent = w.etat === 'ancien' ? '⚙️ Mettre à jour le workflow' : '⚙️ Installer le workflow';
+}
+$('installer').onclick = async () => {
+  const d = depot();
+  if (!depotValide(d)) return message('❌ Choisissez un dépôt.', 'erreur');
+  $('installer').disabled = true;
+  try {
+    const actuel = await lireWorkflow(d);
+    if (actuel.etat !== 'ok') {
+      await github(`/repos/${d}/contents/${CHEMIN_WORKFLOW}`, { methode: 'PUT', corps: {
+        message: 'Ajout du workflow de publication GitDrop',
+        content: await enBase64(new Blob([$('workflow').textContent.trim() + '\n'])),
+        ...(actuel.sha ? { sha: actuel.sha } : {})
+      }});
+    }
+    montrerWorkflow({ etat: 'ok' });
+    message('✅ Workflow installé. Vous pouvez publier.', 'succes');
+  } catch (e) {
+    const droits = [403, 404].includes(e.statut) ? '\nVérifiez que le token a la permission « Workflows : Read and write ».' : '';
+    message('❌ ' + e.message + droits, 'erreur');
+  } finally { $('installer').disabled = false; }
+};
+
+/* ---------- Fichiers ---------- */
+function ajouter(fichiers) {
+  if (enCours) return;
+  for (const f of fichiers) {
+    if (elements.some(e => e.f.name === f.name && e.f.size === f.size && e.f.lastModified === f.lastModified)) continue;
+    elements.push({ f, nom: f.name, etat: '', classe: '', fait: false, cache: null,
+      apercu: f.type.startsWith('image/') ? URL.createObjectURL(f) : '' });
+  }
+  afficherListe();
+}
+function afficherListe() {
+  $('liste').replaceChildren(...elements.map(e => {
+    const li = document.createElement('li'), rang = document.createElement('div');
+    rang.className = 'rang';
+    let icone;
+    if (e.apercu) { icone = document.createElement('img'); icone.src = e.apercu; icone.alt = ''; }
+    else { icone = document.createElement('span'); icone.textContent = '📄'; }
+    const nom = document.createElement('input');
+    nom.type = 'text'; nom.value = e.nom; nom.setAttribute('aria-label', 'Nom du fichier envoyé');
+    nom.onchange = () => { e.nom = nom.value.trim() || e.f.name; e.fait = false; e.etat = ''; afficherListe(); };
+    const retirer = document.createElement('button');
+    retirer.type = 'button'; retirer.textContent = '✕'; retirer.setAttribute('aria-label', 'Retirer');
+    retirer.onclick = () => { if (e.apercu) URL.revokeObjectURL(e.apercu); elements = elements.filter(x => x !== e); afficherListe(); };
+    rang.append(icone, nom, retirer);
+    const info = document.createElement('div');
+    info.className = 'info';
+    e.noeud = document.createElement('span');
+    e.noeud.className = e.classe; e.noeud.textContent = e.etat;
+    const final = mode === 'release' && nomPropre(e.nom) !== e.nom ? ` · publié sous « ${nomPropre(e.nom)} »` : '';
+    const trop = mode === 'code' ? e.f.size > MAX_CODE : e.f.size >= MAX_RELEASE;
+    info.append(`${taille(e.f.size)}${final}${trop ? ' · ⚠️ trop gros pour ce mode' : ''} `, e.noeud);
+    li.append(rang, info);
+    return li;
+  }));
+  const n = elements.filter(e => !e.fait).length;
+  $('envoyer').disabled = !n;
+  $('envoyer').textContent = !elements.length ? 'Choisissez des fichiers' : !n ? 'Tout est envoyé ✓'
+    : `${mode === 'release' ? 'Publier' : 'Envoyer'} ${n} fichier${n > 1 ? 's' : ''}`;
+}
+function etat(e, texte, classe = '') {
+  e.etat = texte; e.classe = classe;
+  if (e.noeud) { e.noeud.textContent = texte; e.noeud.className = classe; }
+}
+function reinitialiser() { elements.forEach(e => { e.fait = false; e.etat = ''; e.classe = ''; }); afficherListe(); }
+
+/* ---------- Envoi dans le code source ---------- */
+async function envoyerCode(d, liste) {
+  const branche = $('branche').value.trim();
+  const dossier = $('dossier').value.trim().replace(/^\/+|\/+$/g, '');
+  if (!branche) throw new Error('Indiquez une branche.');
+  const chemins = liste.map(e => (dossier ? dossier + '/' : '') + e.nom.replace(/^\/+/, ''));
+  if (chemins.some(c => c.split('/').some(p => p === '' || p === '.' || p === '..'))) throw new Error('Dossier ou nom de fichier invalide.');
+  if (new Set(chemins).size !== chemins.length) throw new Error('Deux fichiers ont le même nom.');
+  if (liste.some(e => e.f.size > MAX_CODE)) throw new Error('Fichier de plus de 25 Mo : utilisez le mode Release.');
+  let erreurs = 0;
+  for (let i = 0; i < liste.length; i++) {
+    const e = liste[i], url = `/repos/${d}/contents/${encoderChemin(chemins[i])}`;
+    try {
+      etat(e, 'Envoi…');
+      const ancien = await github(`${url}?ref=${encodeURIComponent(branche)}`, { attendus: [404] });
+      if (Array.isArray(ancien)) throw new Error('Un dossier porte déjà ce nom.');
+      await github(url, { methode: 'PUT', corps: { branch: branche,
+        message: $('commit').value.trim() || `Ajout de ${e.nom}`,
+        content: await enBase64(e.f), ...(ancien ? { sha: ancien.sha } : {}) } });
+      e.fait = true; etat(e, '✓ Envoyé', 'ok');
+    } catch (err) { erreurs++; etat(e, '✕ ' + err.message, 'erreur'); }
+    $('barre').value = (i + 1) / liste.length;
+  }
+  if (erreurs) message(`${liste.length - erreurs} fichier(s) envoyé(s), ${erreurs} en erreur.`, 'erreur');
+  else message(`✅ ${liste.length} fichier(s) envoyé(s) sur ${d}.`, 'succes',
+    `https://github.com/${d}/tree/${encoderChemin(branche)}`, 'Voir sur GitHub');
+}
+
+/* ---------- Publication d'une release ---------- */
+async function trouverRelease(d, tag) {
+  const toutes = await github(`/repos/${d}/releases?per_page=100`);
+  return toutes.find(r => r.tag_name === tag) || null;
+}
+async function envoyerMorceau(d, blob) {
+  const content = await enBase64(blob);
+  for (let essai = 1; ; essai++) {
+    try { return (await github(`/repos/${d}/git/blobs`, { methode: 'POST', corps: { content, encoding: 'base64' } })).sha; }
+    catch (e) { if (!e.reessayer || essai >= 3) throw e; await pause(3000 * essai); }
+  }
+}
+async function publierRelease(d, liste) {
+  const existante = $('releaseListe').value;
+  const tag = existante || $('tag').value.trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._+\/-]*$/.test(tag)) throw new Error('Version invalide (exemple : v1.0.0, sans espace).');
+  const noms = liste.map(e => nomPropre(e.nom));
+  if (new Set(noms).size !== noms.length) throw new Error('Deux fichiers ont le même nom.');
+  if (liste.some(e => e.f.size === 0 || e.f.size >= MAX_RELEASE)) throw new Error('Chaque fichier doit être non vide et faire moins de 2 Go.');
+
+  const charge = {
+    tag, title: existante ? tag : $('titre').value.trim() || tag,
+    notes: existante ? '' : $('notes').value,
+    prerelease: !existante && $('preversion').checked,
+    draft: !existante && $('brouillon').checked,
+    target: existante ? '' : $('branche').value.trim(),
+    files: liste.map((e, i) => ({ name: noms[i], size: e.f.size,
+      parts: Array(Math.ceil(e.f.size / MORCEAU)).fill('0'.repeat(40)) }))
+  };
+  if (JSON.stringify(charge).length > 60000) throw new Error('Trop de contenu pour un seul envoi : publiez en plusieurs fois.');
+
+  message('Vérification du dépôt…');
+  const w = await lireWorkflow(d);
+  montrerWorkflow(w);
+  if (w.etat !== 'ok') throw new Error('Installez d’abord le workflow (bouton dans « Destination »).');
+  const avant = await trouverRelease(d, tag);
+  const anciens = new Set((avant?.assets || []).map(a => a.id));
+
+  const total = liste.reduce((s, e) => s + e.f.size, 0);
+  let envoye = 0;
+  for (let i = 0; i < liste.length; i++) {
+    const e = liste[i];
+    if (e.cache?.depot !== d) e.cache = { depot: d, parts: [] };   // reprise après coupure
+    try {
+      for (let n = 0, debut = 0; debut < e.f.size; n++, debut += MORCEAU) {
+        const bout = e.f.slice(debut, debut + MORCEAU);
+        etat(e, `Envoi ${Math.round(debut / e.f.size * 100)} %`);
+        message(`Envoi de ${noms[i]}\n${taille(envoye)} sur ${taille(total)}. Gardez cette page ouverte.`);
+        e.cache.parts[n] ??= await envoyerMorceau(d, bout);
+        envoye += bout.size; $('barre').value = envoye / total;
+      }
+    } catch (err) {
+      if (err.statut === 422) e.cache = null;
+      etat(e, '✕ Échec (touchez à nouveau Publier pour reprendre)', 'erreur');
+      throw err;
+    }
+    charge.files[i].parts = e.cache.parts;
+    etat(e, 'Transféré');
+  }
+
+  await github(`/repos/${d}/dispatches`, { methode: 'POST', corps: { event_type: 'publier-release', client_payload: charge } });
+  message('Fichiers transférés. GitHub crée la release…', '', `https://github.com/${d}/actions`, 'Suivre dans l’onglet Actions');
+  $('barre').removeAttribute('value');
+
+  for (let essai = 0; essai < 90; essai++) {
+    await pause(5000);
+    let r;
+    try { r = await trouverRelease(d, tag); } catch (e) { if (e.reessayer) continue; throw e; }
+    if (r && charge.files.every(f => r.assets.some(a => a.name === f.name && a.size === f.size && a.state === 'uploaded' && !anciens.has(a.id)))) {
+      liste.forEach(e => { e.fait = true; e.cache = null; etat(e, '✓ Publié', 'ok'); });
+      message(r.draft ? '✅ Brouillon enregistré.' : '🎉 Release publiée !', 'succes', r.html_url, 'Voir la release');
+      return;
+    }
+  }
+  liste.forEach(e => etat(e, 'À vérifier sur GitHub'));
+  message('La release n’est pas encore visible.', 'erreur', `https://github.com/${d}/actions`, 'Voir le résultat dans l’onglet Actions');
+}
+
+$('envoyer').onclick = async () => {
+  const d = depot(), liste = elements.filter(e => !e.fait);
+  if (!depotValide(d)) return message('❌ Choisissez un dépôt (utilisateur/depot).', 'erreur');
+  if (!liste.length) return;
+  enCours = true; sauver();
+  $('tout').disabled = true; $('barre').hidden = false; $('barre').value = 0;
+  let verrou = null;
+  try {
+    try { verrou = await navigator.wakeLock?.request('screen'); } catch {}
+    await (mode === 'code' ? envoyerCode : publierRelease)(d, liste);
+  } catch (e) {
+    message('❌ ' + e.message, 'erreur');
+  } finally {
+    enCours = false; $('tout').disabled = false; $('barre').hidden = true;
+    verrou?.release().catch(() => {});
+    afficherListe();
+  }
+};
+
+/* ---------- Interface ---------- */
+function changerMode(m) {
+  mode = m;
+  $('modeRelease').setAttribute('aria-pressed', m === 'release');
+  $('modeCode').setAttribute('aria-pressed', m === 'code');
+  $('panneauRelease').hidden = m !== 'release';
+  $('panneauCode').hidden = m !== 'code';
+  reinitialiser();
+}
+function changerSaisie(m) {
+  manuel = m;
+  $('depotListe').hidden = m; $('depotSaisi').hidden = !m;
+  $('saisir').textContent = m ? 'Choisir dans la liste' : 'Saisir le dépôt à la main';
+}
+$('modeRelease').onclick = () => { changerMode('release'); sauver(); };
+$('modeCode').onclick = () => { changerMode('code'); sauver(); };
+$('saisir').onclick = () => { changerSaisie(!manuel); reinitialiser(); sauver(); chargerDetails(); };
+$('depotListe').onchange = $('depotSaisi').onchange = () => { reinitialiser(); sauver(); chargerDetails(); };
+$('releaseListe').onchange = () => { $('nouvelle').hidden = !!$('releaseListe').value; reinitialiser(); };
+['tag', 'branche', 'dossier'].forEach(id => $(id).addEventListener('input', reinitialiser));
+['token', 'memoriser', 'dossier'].forEach(id => $(id).addEventListener('change', sauver));
+$('voir').onclick = () => { $('token').type = $('token').type === 'password' ? 'text' : 'password'; };
+$('charger').onclick = () => chargerDepots();
+$('effacer').onclick = () => {
+  [CLE, 'gitdrop_config_v2', 'gitdrop_config_v1'].forEach(memoire.effacer);
+  location.reload();
+};
+$('fichiers').onchange = () => { ajouter($('fichiers').files); $('fichiers').value = ''; };
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(type => $('zone').addEventListener(type, ev => {
+  ev.preventDefault();
+  $('zone').classList.toggle('actif', type === 'dragenter' || type === 'dragover');
+  if (type === 'drop') ajouter(ev.dataTransfer.files);
+}));
+['dragover', 'drop'].forEach(t => window.addEventListener(t, ev => ev.preventDefault()));
+window.addEventListener('beforeunload', ev => { if (enCours) { ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ---------- Démarrage (reprend aussi les réglages de l'ancien GitDrop) ---------- */
+const ancienne = memoire.lire('gitdrop_config_v2');
+let reglages = memoire.lire(CLE);
+if (!reglages.token && ancienne.pat) reglages = { token: ancienne.pat, depot: ancienne.repo, manuel: ancienne.isManualRepo };
+$('token').value = reglages.token || '';
+$('memoriser').checked = !!reglages.token;
+$('dossier').value = reglages.dossier || '';
+changerSaisie(!!reglages.manuel);
+if (reglages.manuel) $('depotSaisi').value = reglages.depot || '';
+changerMode(reglages.mode === 'code' ? 'code' : 'release');
+if (ancienne.pat) { sauver(); memoire.effacer('gitdrop_config_v2'); memoire.effacer('gitdrop_config_v1'); }
+if (reglages.token) chargerDepots(reglages.depot);
+</script>
+</body>
+</html>
